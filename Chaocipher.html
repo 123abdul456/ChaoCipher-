@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Chaocipher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  button, select, summary, input:not([type="checkbox"],[type="radio"]) { min-height: 2.5rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#edf0f2; --panel:#ffffff; --panel2:#f4f6f7; --ink:#16222c; --muted:#5b6b77;
+    --line:#d7dee3; --brass:#a86f14; --brass-soft:#f3e3c2; --teal:#0d7377; --teal-soft:#d3ecec;
+    --output-bg:#16222c; --output-ink:#f2e8d2; --danger:#b3261e; --ring-line:#c9d4db;
+    --shadow:0 14px 34px rgba(22,34,44,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1116; --panel:#131d25; --panel2:#0f171f; --ink:#eef3f6; --muted:#9db0bd;
+      --line:#263642; --brass:#e2a93d; --brass-soft:#3a2d12; --teal:#3ec6c9; --teal-soft:#10363a;
+      --output-bg:#060b0f; --output-ink:#f2e8d2; --danger:#ff8a80; --ring-line:#2b3d4b;
+      --shadow:0 14px 34px rgba(0,0,0,.38);
+    }
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo", system-ui, -apple-system, sans-serif;
+    line-height:1.5;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:28px 20px 56px; }
+  /* ---------- hero ---------- */
+  .hero{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr); gap:24px; align-items:end; margin-bottom:22px; }
+  h1{
+    font-family:"Zilla Slab", Georgia, serif; font-weight:700;
+    font-size:clamp(2rem, 5.2vw, 3.4rem); line-height:1.05; margin:0 0 10px; letter-spacing:-.01em;
+  }
+  h1 .accent{ color:var(--brass); }
+  .lede{ margin:0; color:var(--muted); font-size:1.05rem; max-width:56ch; }
+  .hero-note{
+    border:1px solid var(--line); background:var(--panel); border-radius:14px;
+    padding:14px 16px; font-size:.92rem; color:var(--muted);
+  }
+  .hero-note strong{ color:var(--ink); display:block; font-family:"Zilla Slab",serif; font-size:1.05rem; margin-bottom:2px; }
+  /* ---------- layout ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); gap:22px; align-items:start; }
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:20px;
+  }
+  .panel h2{ font-family:"Zilla Slab",serif; font-size:1.3rem; margin:0 0 4px; }
+  .panel .sub{ color:var(--muted); font-size:.92rem; margin:0 0 16px; }
+  label.field-label{ display:block; font-weight:600; font-size:.92rem; margin:16px 0 6px; }
+  label.field-label:first-of-type{ margin-top:0; }
+  .hint{ color:var(--muted); font-size:.85rem; margin:6px 0 0; }
+  .error{ color:var(--danger); font-size:.88rem; font-weight:600; margin:8px 0 0; min-height:1.2em; }
+  /* mode segmented */
+  .segmented{
+    display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+  }
+  .segmented button{
+    border:0; background:transparent; color:var(--muted); font:inherit; font-weight:700;
+    border-radius:999px; cursor:pointer; padding:10px 12px; min-height:44px;
+  }
+  .segmented button[aria-pressed="true"]{ background:var(--ink); color:var(--bg); }
+  textarea, input[type="text"]{
+    width:100%; min-width:0; font:inherit; color:var(--ink); background:var(--panel2);
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+  }
+  textarea{ min-height:118px; resize:vertical; font-size:1.05rem; }
+  input[type="text"].alpha{
+    font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:.98rem; letter-spacing:.14em;
+    text-transform:uppercase;
+  }
+  textarea:focus, input[type="text"]:focus{ outline:2px solid var(--teal); outline-offset:1px; border-color:transparent; }
+  .alpha-dot{ display:inline-block; width:.65em; height:.65em; border-radius:50%; margin-right:.45em; vertical-align:baseline; }
+  .dot-brass{ background:var(--brass); } .dot-teal{ background:var(--teal); }
+  .btn-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  button.btn{
+    font:inherit; font-weight:600; font-size:.92rem; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:999px; padding:9px 16px; min-height:42px;
+  }
+  button.btn:hover{ border-color:var(--muted); }
+  button.btn.primary{ background:var(--brass); border-color:var(--brass); color:#fff8ea; }
+  @media (prefers-color-scheme: dark){ button.btn.primary{ color:#1c1405; } }
+  button.btn.toggle[aria-pressed="true"]{ background:var(--teal-soft); border-color:var(--teal); color:var(--ink); }
+  button.btn.toggle[aria-pressed="false"]{ color:var(--muted); }
+  button:focus-visible, input[type="range"]:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+  /* output */
+  .output-box{
+    background:var(--output-bg); color:var(--output-ink); border-radius:14px;
+    padding:16px; margin-top:6px;
+  }
+  .output-text{
+    font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:1.12rem; letter-spacing:.06em;
+    word-break:break-word; white-space:pre-wrap; min-height:1.6em; margin:0;
+  }
+  .output-text.placeholder{ opacity:.55; font-size:.98rem; letter-spacing:0; }
+  .output-meta{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; }
+  .output-meta .count{ color:var(--muted); font-size:.85rem; margin-right:auto; }
+  .copy-status{ font-size:.88rem; font-weight:600; color:var(--teal); min-width:4.5em; }
+  /* ---------- disk ---------- */
+  .disk-panel{ position:sticky; top:16px; }
+  .disk{
+    position:relative; width:min(430px, 100%); aspect-ratio:1/1; margin:6px auto 4px;
+  }
+  .ring{ position:absolute; border:1.5px solid var(--ring-line); border-radius:50%; }
+  .ring-outer{ inset:3.5%; } .ring-inner{ inset:19%; }
+  .spoke{
+    position:absolute; left:50%; top:50%; width:46.5%; height:2px; margin-top:-1px;
+    background:linear-gradient(90deg, transparent, var(--brass));
+    transform-origin:0 50%; transition:transform .65s cubic-bezier(.45,.05,.25,1); opacity:.85;
+  }
+  .disk-letter{
+    position:absolute; transform:translate(-50%,-50%);
+    width:1.9em; height:1.9em; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; font-family:"IBM Plex Mono", ui-monospace, monospace; font-weight:600;
+    font-size:clamp(.78rem, 3.4vw, 1rem);
+    transition:left .65s cubic-bezier(.45,.05,.25,1), top .65s cubic-bezier(.45,.05,.25,1),
+               background-color .25s, color .25s;
+    user-select:none;
+  }
+  .disk-letter.left{ color:var(--brass); }
+  .disk-letter.right{ color:var(--teal); font-size:clamp(.72rem, 3vw, .92rem); }
+  .disk-letter.left.active{ background:var(--brass); color:#fff8ea; }
+  .disk-letter.right.active{ background:var(--teal); color:#eafffe; }
+  @media (prefers-color-scheme: dark){
+    .disk-letter.left.active{ color:#1c1405; } .disk-letter.right.active{ color:#04272a; }
+  }
+  .hub{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:34%; aspect-ratio:1; border-radius:50%;
+    background:var(--panel2); border:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:6px;
+  }
+  .hub .mapping{
+    font-family:"IBM Plex Mono", ui-monospace, monospace; font-weight:600;
+    font-size:clamp(1.25rem, 5.4vw, 1.8rem); line-height:1.1; letter-spacing:.04em;
+  }
+  .hub .mapping .from{ color:var(--teal); } .hub .mapping .to{ color:var(--brass); }
+  .hub .mapping .arrow{ color:var(--muted); }
+  .hub .hub-label{ color:var(--muted); font-size:.72rem; margin-top:3px; line-height:1.3; }
+  .legend{
+    display:flex; flex-wrap:wrap; gap:6px 18px; justify-content:center;
+    color:var(--muted); font-size:.86rem; margin:8px 0 2px;
+  }
+  /* player */
+  .player{ margin-top:14px; border-top:1px solid var(--line); padding-top:16px; }
+  .player-row{ display:flex; align-items:center; gap:8px; }
+  .player-row .btn{ flex:0 0 auto; }
+  .player-row input[type="range"]{ flex:1 1 auto; min-width:60px; accent-color:var(--brass); height:36px; }
+  .step-label{ text-align:center; color:var(--muted); font-size:.92rem; margin:8px 0 0; min-height:1.4em; }
+  .step-label strong{ color:var(--ink); font-family:"IBM Plex Mono",monospace; }
+  /* strips */
+  .strips{ margin-top:16px; display:grid; gap:8px; }
+  .strip{ display:grid; grid-template-columns:3.2em minmax(0,1fr); align-items:center; gap:8px; }
+  .strip .strip-name{ font-size:.8rem; font-weight:700; color:var(--muted); }
+  .strip-cells{ display:grid; grid-template-columns:repeat(26,minmax(0,1fr)); }
+  .strip-cells span{
+    text-align:center; font-family:"IBM Plex Mono",monospace; font-weight:500;
+    font-size:clamp(.58rem, 2.5vw, .86rem); padding:4px 0; border-radius:5px;
+  }
+  .strip.left .strip-cells span{ color:var(--brass); }
+  .strip.right .strip-cells span{ color:var(--teal); }
+  .strip-cells span.active{ background:var(--ink); color:var(--bg) !important; font-weight:700; }
+  .strip-cells span.zenith{ box-shadow:inset 0 -3px 0 currentColor; }
+  .strip-cells span.nadir{ box-shadow:inset 0 3px 0 currentColor; }
+  .strip-note{ color:var(--muted); font-size:.82rem; margin:2px 0 0; text-align:center; }
+  /* ---------- how it works ---------- */
+  .how{ margin-top:22px; }
+  .how-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:14px; }
+  .how-card{ background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .how-card .num{
+    font-family:"Zilla Slab",serif; font-weight:700; font-size:1.5rem; color:var(--brass); line-height:1;
+  }
+  .how-card h3{ margin:8px 0 6px; font-size:1rem; }
+  .how-card p{ margin:0; color:var(--muted); font-size:.92rem; }
+  .how-card code{ font-family:"IBM Plex Mono",monospace; font-size:.86em; color:var(--ink); }
+  .history{ margin-top:16px; color:var(--muted); font-size:.94rem; max-width:78ch; }
+  .history strong{ color:var(--ink); }
+  @media (max-width: 900px){
+    .grid{ grid-template-columns:minmax(0,1fr); }
+    .disk-panel{ position:static; }
+    .hero{ grid-template-columns:minmax(0,1fr); }
+    .how-grid{ grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width: 600px){
+    input[type="text"].alpha{ font-size:.8rem; letter-spacing:.07em; padding:12px 10px; }
+    .panel{ padding:16px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .disk-letter, .spoke{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <h1>The alphabets move after <span class="accent">every letter.</span></h1>
+      <p class="lede">The Chaocipher encrypts with two scrambled alphabets — then permutes both of them
+      after each character, so the same letter almost never encrypts the same way twice.
+      Type a message, watch the disks shuffle, and step through it letter by letter.</p>
+    </div>
+    <div class="hero-note">
+      <strong>To exchange a message</strong>
+      Both people need the exact same two starting alphabets. One encrypts, the other pastes the
+      result here, switches to Decrypt, and reads it back.
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ============ controls ============ -->
+    <section class="panel" aria-label="Encrypt and decrypt">
+      <div class="segmented" role="group" aria-label="Mode">
+        <button type="button" id="modeEncrypt" aria-pressed="true">Encrypt</button>
+        <button type="button" id="modeDecrypt" aria-pressed="false">Decrypt</button>
+      </div>
+
+      <label class="field-label" for="message" id="messageLabel">Your message (plaintext)</label>
+      <textarea id="message" spellcheck="false" autocomplete="off">WELL DONE IS BETTER THAN WELL SAID</textarea>
+      <p class="hint">Only A–Z letters go through the cipher. Everything else is handled by the options below.</p>
+
+      <label class="field-label" for="outputText" id="outputLabel">Ciphertext</label>
+      <div class="output-box">
+        <p class="output-text" id="outputText"></p>
+      </div>
+      <div class="output-meta">
+        <span class="count" id="letterCount"></span>
+        <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+        <button type="button" class="btn" id="copyBtn">Copy result</button>
+        <button type="button" class="btn" id="swapBtn">Use result as input ⇄</button>
+        <button type="button" class="btn" id="clearBtn">Clear</button>
+      </div>
+
+      <label class="field-label" for="leftAlpha"><span class="alpha-dot dot-brass"></span>Left alphabet — cipher</label>
+      <input type="text" class="alpha" id="leftAlpha" spellcheck="false" autocomplete="off"
+             value="HXUCZVAMDSLKPEFJRIGTWOBNYQ" maxlength="40" aria-describedby="alphaError">
+      <label class="field-label" for="rightAlpha"><span class="alpha-dot dot-teal"></span>Right alphabet — plain</label>
+      <input type="text" class="alpha" id="rightAlpha" spellcheck="false" autocomplete="off"
+             value="PTLNBQDEOYSFAVZKGJRIHWXUMC" maxlength="40" aria-describedby="alphaError">
+      <p class="hint">Each alphabet must contain all 26 letters exactly once. These are John F. Byrne’s
+      original example alphabets — shuffle them to make your own key.</p>
+      <p class="error" id="alphaError" role="alert"></p>
+
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="shuffleBtn">Shuffle both alphabets</button>
+        <button type="button" class="btn" id="classicBtn">Byrne’s classic alphabets</button>
+        <button type="button" class="btn" id="exampleBtn">Load classic example</button>
+      </div>
+
+      <label class="field-label">Options</label>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn toggle" id="keepToggle" aria-pressed="true">Keep spaces &amp; punctuation</button>
+        <button type="button" class="btn toggle" id="caseToggle" aria-pressed="false">Preserve letter case</button>
+      </div>
+      <p class="hint">Kept characters pass through unchanged and don’t advance the disks, so word
+      shapes survive the trip. Turn it off for one solid block of ciphertext.</p>
+    </section>
+
+    <!-- ============ disks ============ -->
+    <section class="panel disk-panel" aria-label="Alphabet disks">
+      <h2>The two disks</h2>
+      <p class="sub">Outer ring: left (cipher) alphabet. Inner ring: right (plain) alphabet.
+      The highlighted pair is the letter being processed.</p>
+
+      <div class="disk" id="disk" aria-hidden="true">
+        <div class="ring ring-outer"></div>
+        <div class="ring ring-inner"></div>
+        <div class="spoke" id="spoke"></div>
+        <div class="hub">
+          <div class="mapping" id="hubMapping">—</div>
+          <div class="hub-label" id="hubLabel">starting alphabets</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><span class="alpha-dot dot-brass"></span>Left · cipher</span>
+        <span><span class="alpha-dot dot-teal"></span>Right · plain</span>
+        <span>Top slot = zenith · bottom = nadir</span>
+      </div>
+
+      <div class="player">
+        <div class="player-row">
+          <button type="button" class="btn" id="prevBtn" aria-label="Previous letter">← Prev</button>
+          <button type="button" class="btn primary" id="playBtn">▶ Play</button>
+          <input type="range" id="stepSlider" min="0" max="0" value="0" step="1" aria-label="Letter step">
+          <button type="button" class="btn" id="nextBtn" aria-label="Next letter">Next →</button>
+        </div>
+        <p class="step-label" id="stepLabel"></p>
+      </div>
+
+      <div class="strips" aria-hidden="true">
+        <div class="strip left"><span class="strip-name">LEFT</span><div class="strip-cells" id="stripLeft"></div></div>
+        <div class="strip right"><span class="strip-name">RIGHT</span><div class="strip-cells" id="stripRight"></div></div>
+        <p class="strip-note">Alphabets as they stand for this letter — underlined slot is the zenith, overlined is the nadir.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ how it works ============ -->
+  <section class="panel how" aria-label="How the Chaocipher works">
+    <h2>How it works</h2>
+    <p class="sub">One substitution, then both alphabets are permuted before the next letter.</p>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="num">1</div>
+        <h3>Substitute</h3>
+        <p>Find the plaintext letter in the <strong>right</strong> alphabet. The ciphertext letter is
+        whichever letter sits in the same slot of the <strong>left</strong> alphabet.
+        Decrypting runs the same lookup in reverse.</p>
+      </div>
+      <div class="how-card">
+        <div class="num">2</div>
+        <h3>Permute the left alphabet</h3>
+        <p>Rotate it so the ciphertext letter reaches the zenith (top slot). Then lift out the
+        <code>2nd</code> letter and drop it into the nadir (bottom slot), sliding the letters between along.</p>
+      </div>
+      <div class="how-card">
+        <div class="num">3</div>
+        <h3>Permute the right alphabet</h3>
+        <p>Rotate it so the plaintext letter reaches the zenith, then rotate <strong>one slot further</strong>.
+        Lift out the <code>3rd</code> letter and drop it into the nadir. Repeat from step 1.</p>
+      </div>
+    </div>
+    <p class="history"><strong>A 92-year secret.</strong> John F. Byrne invented the Chaocipher in 1918 and
+    spent decades trying to interest the U.S. government, without revealing how it worked. The algorithm
+    stayed secret until his family donated his papers and cipher machine to the National Cryptologic
+    Museum in 2010. The example loaded above is Byrne’s own: <em>“Well done is better than well said.”</em></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var CLASSIC_LEFT  = "HXUCZVAMDSLKPEFJRIGTWOBNYQ";
+  var CLASSIC_RIGHT = "PTLNBQDEOYSFAVZKGJRIHWXUMC";
+  var CLASSIC_MSG   = "WELL DONE IS BETTER THAN WELL SAID";
+
+  var state = {
+    mode: "encrypt",
+    keep: true,
+    preserveCase: false,
+    step: 0,
+    playing: false,
+    timer: null,
+    steps: [],        // {plain, cipher, idx, leftBefore, rightBefore}
+    output: "",
+    valid: true,
+    startLeft: CLASSIC_LEFT,
+    startRight: CLASSIC_RIGHT
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    message: $("message"), output: $("outputText"), outputLabel: $("outputLabel"),
+    messageLabel: $("messageLabel"), left: $("leftAlpha"), right: $("rightAlpha"),
+    alphaError: $("alphaError"), letterCount: $("letterCount"), copyStatus: $("copyStatus"),
+    disk: $("disk"), spoke: $("spoke"), hubMapping: $("hubMapping"), hubLabel: $("hubLabel"),
+    slider: $("stepSlider"), stepLabel: $("stepLabel"), playBtn: $("playBtn"),
+    stripLeft: $("stripLeft"), stripRight: $("stripRight"),
+    modeEncrypt: $("modeEncrypt"), modeDecrypt: $("modeDecrypt"),
+    keepToggle: $("keepToggle"), caseToggle: $("caseToggle")
+  };
+
+  /* ---------- cipher core ---------- */
+  function permuteLeft(a, idx){
+    var r = a.slice(idx) + a.slice(0, idx);          // cipher letter to zenith
+    var ch = r.charAt(1);                            // lift 2nd letter
+    r = r.charAt(0) + r.slice(2);
+    return r.slice(0, 13) + ch + r.slice(13);        // drop into nadir
+  }
+  function permuteRight(a, idx){
+    var j = (idx + 1) % 26;
+    var r = a.slice(j) + a.slice(0, j);              // plain letter to zenith, one more slot
+    var ch = r.charAt(2);                            // lift 3rd letter
+    r = r.slice(0, 2) + r.slice(3);
+    return r.slice(0, 13) + ch + r.slice(13);        // drop into nadir
+  }
+
+  function cleanAlpha(v){ return v.toUpperCase().replace(/[^A-Z]/g, ""); }
+  function isValidAlpha(a){
+    if (a.length !== 26) return false;
+    var seen = {};
+    for (var i = 0; i < 26; i++){ if (seen[a[i]]) return false; seen[a[i]] = true; }
+    return true;
+  }
+
+  function process(){
+    var left = cleanAlpha(els.left.value);
+    var right = cleanAlpha(els.right.value);
+    var problems = [];
+    if (!isValidAlpha(left))  problems.push("left alphabet");
+    if (!isValidAlpha(right)) problems.push("right alphabet");
+    state.valid = problems.length === 0;
+    els.alphaError.textContent = state.valid ? "" :
+      "The " + problems.join(" and ") + " must contain each letter A–Z exactly once (26 letters, no repeats).";
+
+    state.steps = [];
+    state.output = "";
+    if (!state.valid){ render(); return; }
+    state.startLeft = left; state.startRight = right;
+
+    var msg = els.message.value;
+    var out = "";
+    for (var i = 0; i < msg.length; i++){
+      var c = msg.charAt(i);
+      var up = c.toUpperCase();
+      if (up >= "A" && up <= "Z" && c.toLowerCase() !== c.toUpperCase()){
+        var idx, plain, cipher;
+        if (state.mode === "encrypt"){
+          idx = right.indexOf(up); plain = up; cipher = left.charAt(idx);
+        } else {
+          idx = left.indexOf(up); cipher = up; plain = right.charAt(idx);
+        }
+        state.steps.push({ plain: plain, cipher: cipher, idx: idx, leftBefore: left, rightBefore: right });
+        var produced = state.mode === "encrypt" ? cipher : plain;
+        if (state.preserveCase && c === c.toLowerCase()) produced = produced.toLowerCase();
+        out += produced;
+        left = permuteLeft(left, idx);
+        right = permuteRight(right, idx);
+      } else if (state.keep){
+        out += c;
+      }
+    }
+    state.output = out;
+    if (state.step > state.steps.length - 1) state.step = Math.max(0, state.steps.length - 1);
+    render();
+  }
+
+  /* ---------- disk letters (created once, glide to new slots) ---------- */
+  var diskLetters = { left: {}, right: {} };
+  function buildDisk(){
+    ["left", "right"].forEach(function(side){
+      for (var i = 0; i < 26; i++){
+        var ch = String.fromCharCode(65 + i);
+        var el = document.createElement("span");
+        el.className = "disk-letter " + side;
+        el.textContent = ch;
+        els.disk.appendChild(el);
+        diskLetters[side][ch] = el;
+      }
+    });
+  }
+  function placeDisk(leftAlpha, rightAlpha, activeIdx){
+    var sides = [ ["left", leftAlpha, 46.5], ["right", rightAlpha, 31] ];
+    sides.forEach(function(cfg){
+      var side = cfg[0], alpha = cfg[1], radius = cfg[2];
+      for (var i = 0; i < 26; i++){
+        var el = diskLetters[side][alpha.charAt(i)];
+        var ang = (-90 + i * 360 / 26) * Math.PI / 180;
+        el.style.left = (50 + radius * Math.cos(ang)) + "%";
+        el.style.top  = (50 + radius * Math.sin(ang)) + "%";
+        el.classList.toggle("active", i === activeIdx);
+      }
+    });
+    if (activeIdx >= 0){
+      els.spoke.style.opacity = ".85";
+      els.spoke.style.transform = "rotate(" + (-90 + activeIdx * 360 / 26) + "deg)";
+    } else {
+      els.spoke.style.opacity = "0";
+    }
+  }
+
+  function renderStrip(container, alpha, activeIdx){
+    var html = "";
+    for (var i = 0; i < 26; i++){
+      var cls = [];
+      if (i === activeIdx) cls.push("active");
+      if (i === 0) cls.push("zenith");
+      if (i === 13) cls.push("nadir");
+      html += '<span class="' + cls.join(" ") + '">' + alpha.charAt(i) + "</span>";
+    }
+    container.innerHTML = html;
+  }
+
+  function render(){
+    // output
+    if (!state.valid){
+      els.output.textContent = "Fix the alphabet above and the result will appear here.";
+      els.output.classList.add("placeholder");
+    } else if (state.output === ""){
+      els.output.textContent = state.mode === "encrypt"
+        ? "Your ciphertext will appear here as you type."
+        : "Your recovered plaintext will appear here as you type.";
+      els.output.classList.add("placeholder");
+    } else {
+      els.output.textContent = state.output;
+      els.output.classList.remove("placeholder");
+    }
+    var n = state.steps.length;
+    els.letterCount.textContent = n === 0 ? "" :
+      n + (n === 1 ? " letter" : " letters") + " through the cipher";
+
+    // disk + player
+    els.slider.max = Math.max(0, n - 1);
+    els.slider.value = state.step;
+    els.slider.disabled = n === 0;
+    $("prevBtn").disabled = n === 0 || state.step === 0;
+    $("nextBtn").disabled = n === 0 || state.step >= n - 1;
+    els.playBtn.disabled = n === 0;
+
+    if (n === 0){
+      placeDisk(state.startLeft, state.startRight, -1);
+      renderStrip(els.stripLeft, state.startLeft, -1);
+      renderStrip(els.stripRight, state.startRight, -1);
+      els.hubMapping.textContent = "—";
+      els.hubLabel.textContent = "starting alphabets";
+      els.stepLabel.textContent = "Type a message, then press Play to watch the disks permute.";
+      return;
+    }
+    var s = state.steps[state.step];
+    placeDisk(s.leftBefore, s.rightBefore, s.idx);
+    renderStrip(els.stripLeft, s.leftBefore, s.idx);
+    renderStrip(els.stripRight, s.rightBefore, s.idx);
+    var from = state.mode === "encrypt" ? s.plain : s.cipher;
+    var to   = state.mode === "encrypt" ? s.cipher : s.plain;
+    els.hubMapping.innerHTML =
+      '<span class="from">' + from + '</span> <span class="arrow">→</span> <span class="to">' + to + "</span>";
+    els.hubLabel.textContent = state.mode === "encrypt" ? "plain → cipher" : "cipher → plain";
+    els.stepLabel.innerHTML = "Letter <strong>" + (state.step + 1) + " of " + n + "</strong> · " +
+      "<strong>" + from + " → " + to + "</strong> · slot " + (s.idx + 1) + " of 26";
+  }
+
+  /* ---------- playback ---------- */
+  function stopPlaying(){
+    state.playing = false;
+    if (state.timer){ clearInterval(state.timer); state.timer = null; }
+    els.playBtn.textContent = "▶ Play";
+  }
+  function togglePlay(){
+    if (state.playing){ stopPlaying(); return; }
+    if (state.steps.length === 0) return;
+    if (state.step >= state.steps.length - 1) state.step = 0;
+    state.playing = true;
+    els.playBtn.textContent = "❚❚ Pause";
+    render();
+    state.timer = setInterval(function(){
+      if (state.step >= state.steps.length - 1){ stopPlaying(); return; }
+      state.step++;
+      render();
+      if (state.step >= state.steps.length - 1) stopPlaying();
+    }, 950);
+  }
+
+  /* ---------- controls ---------- */
+  function setMode(mode){
+    state.mode = mode;
+    els.modeEncrypt.setAttribute("aria-pressed", mode === "encrypt" ? "true" : "false");
+    els.modeDecrypt.setAttribute("aria-pressed", mode === "decrypt" ? "true" : "false");
+    els.messageLabel.textContent = mode === "encrypt" ? "Your message (plaintext)" : "Ciphertext to decrypt";
+    els.outputLabel.textContent  = mode === "encrypt" ? "Ciphertext" : "Recovered plaintext";
+    state.step = 0; stopPlaying(); process();
+  }
+  els.modeEncrypt.addEventListener("click", function(){ setMode("encrypt"); });
+  els.modeDecrypt.addEventListener("click", function(){ setMode("decrypt"); });
+
+  els.message.addEventListener("input", function(){ state.step = 0; stopPlaying(); process(); });
+  [els.left, els.right].forEach(function(input){
+    input.addEventListener("input", function(){ state.step = 0; stopPlaying(); process(); });
+  });
+
+  els.keepToggle.addEventListener("click", function(){
+    state.keep = !state.keep;
+    els.keepToggle.setAttribute("aria-pressed", String(state.keep));
+    process();
+  });
+  els.caseToggle.addEventListener("click", function(){
+    state.preserveCase = !state.preserveCase;
+    els.caseToggle.setAttribute("aria-pressed", String(state.preserveCase));
+    process();
+  });
+
+  function shuffledAlpha(){
+    var a = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a.join("");
+  }
+  $("shuffleBtn").addEventListener("click", function(){
+    els.left.value = shuffledAlpha();
+    els.right.value = shuffledAlpha();
+    state.step = 0; stopPlaying(); process();
+  });
+  $("classicBtn").addEventListener("click", function(){
+    els.left.value = CLASSIC_LEFT;
+    els.right.value = CLASSIC_RIGHT;
+    state.step = 0; stopPlaying(); process();
+  });
+  $("exampleBtn").addEventListener("click", function(){
+    els.left.value = CLASSIC_LEFT;
+    els.right.value = CLASSIC_RIGHT;
+    els.message.value = CLASSIC_MSG;
+    setMode("encrypt");
+  });
+  $("clearBtn").addEventListener("click", function(){
+    els.message.value = "";
+    state.step = 0; stopPlaying(); process(); els.message.focus();
+  });
+  $("swapBtn").addEventListener("click", function(){
+    if (!state.valid || state.output === "") return;
+    els.message.value = state.output;
+    setMode(state.mode === "encrypt" ? "decrypt" : "encrypt");
+  });
+  $("copyBtn").addEventListener("click", function(){
+    if (!state.valid || state.output === "") return;
+    function done(){ els.copyStatus.textContent = "Copied ✓";
+      setTimeout(function(){ els.copyStatus.textContent = ""; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(state.output).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = state.output; document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ els.copyStatus.textContent = "Select & copy"; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  els.playBtn.addEventListener("click", togglePlay);
+  $("prevBtn").addEventListener("click", function(){
+    stopPlaying(); if (state.step > 0){ state.step--; render(); }
+  });
+  $("nextBtn").addEventListener("click", function(){
+    stopPlaying(); if (state.step < state.steps.length - 1){ state.step++; render(); }
+  });
+  els.slider.addEventListener("input", function(){
+    stopPlaying(); state.step = parseInt(els.slider.value, 10) || 0; render();
+  });
+
+  buildDisk();
+  process();
+})();
+</script>
+</body>
+</html>
